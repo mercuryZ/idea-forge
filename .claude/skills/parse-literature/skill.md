@@ -67,9 +67,12 @@ When this skill is invoked:
      - `lit_20260513_30468_card_3`
    - This makes it easy to identify which cards came from which literature
 
-7. **Save cards**: Store in `data/cards/cards.json`
+7. **Save cards**: 
+   - **Archive storage**: Save to `data/cards/archive/cards_YYYYMMDD.json` (today's date)
+   - **Aggregate storage**: Merge all archive files into `data/cards/cards.json` for frontend use
    - For patent documents: Include extended `patent_analysis` field with deep analysis results
    - For regular literature: Use standard card structure
+   - Create archive directory if it doesn't exist
 
 8. **Update literature status**: Mark as parsed in metadata
 9. **Deduct quota**: Update `data/users/quota.json` (if quota system enabled)
@@ -82,8 +85,21 @@ When this skill is invoked:
 
 ## Data Structure
 
+### Storage Architecture
+
+**Archive Files** (Original data by date):
+- Location: `data/cards/archive/cards_YYYYMMDD.json`
+- Purpose: Preserve daily extraction history
+- Format: Same as aggregate file
+- Example: `data/cards/archive/cards_20260513.json`
+
+**Aggregate File** (For frontend):
+- Location: `data/cards/cards.json`
+- Purpose: Merged view of all cards from all dates
+- Auto-generated: Rebuilt from archive files after each extraction
+
 ### Standard Card (Regular Literature)
-Store cards in `data/cards/cards.json`:
+Store cards in archive and aggregate files:
 ```json
 {
   "lit_20260513_12345_card_1": {

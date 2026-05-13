@@ -48,6 +48,7 @@ Export your concepts to Markdown, JSON, or HTML:
 | `/init-workspace` | Initialize workspace structure | One-time setup |
 | `/upload-literature` | Upload PDF files | `/upload-literature paper.pdf` |
 | `/parse-literature` | Extract innovation cards (auto-detects patents) | `/parse-literature lit_001` |
+| `/extract-idea` | Extract first-principles innovations | `/extract-idea lit_001` |
 | `/manage-cards` | Manage knowledge cards | `/manage-cards` |
 | `/ideation` | Generate research concepts | `/ideation` |
 | `/iterate-idea` | Refine concepts | `/iterate-idea concept_001` |

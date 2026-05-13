@@ -17,6 +17,12 @@
 ```
 **专利文档**（如 `CN*.pdf`, `US*.pdf`）会自动获得深度算法分析。
 
+**或提取第一性原理创新点：**
+```
+/extract-idea <literature_id>
+```
+这会揭示创新背后的数学/物理本质，便于跨领域迁移。
+
 ### 3. 管理卡片
 查看、搜索、编辑或组织你的知识卡片：
 ```
@@ -49,6 +55,7 @@
 | `/init-workspace` | 初始化工作空间结构 | 一次性设置 |
 | `/upload-literature` | 上传 PDF 文件 | `/upload-literature paper.pdf` |
 | `/parse-literature` | 提取创新卡片（自动检测专利） | `/parse-literature lit_001` |
+| `/extract-idea` | 提取第一性原理创新点 | `/extract-idea lit_001` |
 | `/manage-cards` | 管理知识卡片 | `/manage-cards` |
 | `/ideation` | 生成研究概念 | `/ideation` |
 | `/iterate-idea` | 优化概念 | `/iterate-idea concept_001` |

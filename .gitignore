@@ -37,3 +37,5 @@ logs/
 data/
 .claude/settings.local.json
 *.pdf
+
+helps/

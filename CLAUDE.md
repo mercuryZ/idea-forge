@@ -22,26 +22,36 @@ data/
 │   ├── files/          # Uploaded PDF files (*.pdf)
 │   └── metadata.json   # Literature tracking and status
 ├── cards/
-│   └── cards.json      # Atomic innovation cards (knowledge base)
+│   ├── archive/        # Daily archives: cards_YYYYMMDD.json
+│   └── cards.json      # Aggregate view (auto-generated from archives)
+├── ideas/
+│   ├── archive/        # Daily archives: ideas_YYYYMMDD.json
+│   └── ideas.json      # Aggregate view (auto-generated from archives)
 ├── concepts/
 │   └── concepts.json   # Generated product concepts with iterations
 └── users/
     └── quota.json      # Parsing quota management
 ```
 
+**Storage Architecture**:
+- **Archive files** (`archive/cards_YYYYMMDD.json`, `archive/ideas_YYYYMMDD.json`): Original data by date, preserving extraction history
+- **Aggregate files** (`cards.json`, `ideas.json`): Merged view of all archives, auto-rebuilt after each extraction, used by frontend
+- This dual-storage approach enables data versioning and historical tracking while maintaining a simple frontend interface
+
 ### Custom Skills Workflow
 
-The project defines 8 custom skills in `.claude/skills/` that implement the core workflow:
+The project defines 9 custom skills in `.claude/skills/` that implement the core workflow:
 
 1. **`/init-workspace`** - Initialize directory structure and data files
 2. **`/upload-literature`** - Upload and validate PDF files (≤50MB, ≤100 pages)
 3. **`/parse-literature`** - Extract 3-5 atomic innovation cards using AI
    - Automatically detects patent documents and invokes `/patent-master` for deep analysis
 4. **`/patent-master`** - (Internal) Deep algorithmic analysis of patent documents from mathematical and CS perspectives
-5. **`/manage-cards`** - View, search, edit, delete, and organize cards
-6. **`/ideation`** - Generate research concepts using RAG (retrieves Top-5 relevant cards)
-7. **`/iterate-idea`** - Refine existing concepts based on feedback
-8. **`/export-concept`** - Export concepts to Markdown/JSON/HTML
+5. **`/extract-idea`** - Extract 3-5 innovation points using first-principles thinking to reveal mathematical/physical essence
+6. **`/manage-cards`** - View, search, edit, delete, and organize cards
+7. **`/ideation`** - Generate research concepts using RAG (retrieves Top-5 relevant cards)
+8. **`/iterate-idea`** - Refine existing concepts based on feedback
+9. **`/export-concept`** - Export concepts to Markdown/JSON/HTML
 
 ### Key Data Schemas
 
@@ -240,6 +250,9 @@ Constraints:
 - Always validate JSON structure before writing
 - Use atomic writes (write to temp file, then rename) to prevent corruption
 - Maintain backward compatibility when modifying schemas
+- **Archive strategy**: When generating cards or ideas, save to both:
+  1. Daily archive: `data/cards/archive/cards_YYYYMMDD.json` or `data/ideas/archive/ideas_YYYYMMDD.json`
+  2. Aggregate file: Rebuild `cards.json` or `ideas.json` by merging all archive files
 - Generate unique IDs using the following formats:
   - Literature: `lit_{YYYYMMDD}_{random5digits}` (e.g., `lit_20260513_12345`)
   - Cards: `{literature_id}_card_{N}` where N is 1, 2, 3, etc. (e.g., `lit_20260513_12345_card_1`)

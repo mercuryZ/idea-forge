@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cards 展示面板</title>
+  <style>
+    :root{
+      --bg: #0b1020;
+      --panel: rgba(255,255,255,.06);
+      --panel-2: rgba(255,255,255,.1);
+      --text: #eaf0ff;
+      --muted: #9fb0d8;
+      --primary: #7aa2ff;
+      --accent: #7ef0c5;
+      --danger: #ff8fa3;
+      --border: rgba(255,255,255,.14);
+      --shadow: 0 8px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Inter","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+      background:
+        radial-gradient(1200px 500px at 0% 0%, rgba(122,162,255,.18), transparent 60%),
+        radial-gradient(800px 400px at 100% 100%, rgba(126,240,197,.12), transparent 60%),
+        var(--bg);
+      color:var(--text);
+      min-height:100vh;
+    }
+    .container{
+      max-width: 1200px;
+      margin: 32px auto;
+      padding: 0 20px 40px;
+    }
+    .topbar{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:16px; margin-bottom:18px;
+    }
+    .title{
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 800; letter-spacing:.3px;
+      margin:0;
+    }
+    .subtitle{color:var(--muted); margin-top:6px; font-size:14px}
+    .stats{
+      display:flex; gap:10px; flex-wrap:wrap;
+    }
+    .chip{
+      padding:8px 12px; border:1px solid var(--border);
+      border-radius:999px; background:var(--panel); font-size:13px;
+    }
+
+    .toolbar{
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:10px;
+      margin-bottom:18px;
+    }
+    .search{
+      width:100%; padding:12px 14px; border-radius:12px;
+      border:1px solid var(--border); background:var(--panel);
+      color:var(--text); outline:none;
+    }
+    .search:focus{border-color:var(--primary); box-shadow:0 0 0 3px rgba(122,162,255,.2)}
+    .btn{
+      border:1px solid var(--border); background:var(--panel); color:var(--text);
+      padding:10px 14px; border-radius:12px; cursor:pointer;
+      transition: all .2s ease;
+    }
+    .btn.active{
+      background:var(--primary); color:#081021; border-color:transparent;
+      font-weight:600;
+    }
+
+    .tags{
+      display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px;
+    }
+    .tag-filter{
+      border:1px solid var(--border); background:var(--panel); color:var(--muted);
+      padding:7px 11px; border-radius:999px; cursor:pointer; font-size:12px;
+      transition: all .2s ease;
+    }
+    .tag-filter.active{color:#081021; background:var(--accent); border-color:transparent}
+
+    .date-filter{
+      border:1px solid var(--border); background:var(--panel); color:var(--muted);
+      padding:7px 11px; border-radius:999px; cursor:pointer; font-size:12px;
+      transition: all .2s ease;
+    }
+    .date-filter.active{color:#081021; background:var(--primary); border-color:transparent}
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap:14px;
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+      border:1px solid var(--border); border-radius:var(--radius);
+      padding:14px; box-shadow:var(--shadow);
+      cursor:pointer; transition: transform .2s ease, border-color .2s ease;
+      position:relative; overflow:hidden;
+    }
+    .card:hover{transform: translateY(-3px); border-color: rgba(122,162,255,.5)}
+    .card.patent{
+      border-color: rgba(126,240,197,.45);
+      background: linear-gradient(160deg, rgba(126,240,197,.12), rgba(122,162,255,.08));
+    }
+    .badge{
+      position:absolute; right:10px; top:10px;
+      font-size:11px; padding:4px 8px; border-radius:999px;
+      background: rgba(126,240,197,.2); border:1px solid rgba(126,240,197,.5); color:#bffbe7;
+    }
+    .card-title{
+      margin:0 0 8px; font-size:17px; line-height:1.4;
+      padding-right:70px;
+    }
+    .meta{color:var(--muted); font-size:12px; margin-bottom:8px}
+    .snippet{
+      color:#dce6ff; font-size:13px; line-height:1.65;
+      display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden;
+      min-height:84px;
+    }
+    .tag-list{
+      display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;
+    }
+    .tag{
+      background:rgba(255,255,255,.08); border:1px solid var(--border);
+      color:#cdd9ff; padding:4px 8px; border-radius:999px; font-size:11px;
+    }
+
+    .drawer{
+      position:fixed; top:0; right:0; width:min(720px, 95vw); height:100vh;
+      background:#0c1328; border-left:1px solid var(--border);
+      transform: translateX(100%); transition: transform .25s ease;
+      z-index:20; overflow:auto; padding:22px;
+      box-shadow: -10px 0 40px rgba(0,0,0,.45);
+    }
+    .drawer.open{transform: translateX(0)}
+    .overlay{
+      position:fixed; inset:0; background:rgba(0,0,0,.42);
+      opacity:0; pointer-events:none; transition:opacity .2s ease; z-index:10;
+    }
+    .overlay.show{opacity:1; pointer-events:auto}
+    .close{
+      float:right; border:1px solid var(--border); background:var(--panel); color:var(--text);
+      border-radius:10px; padding:6px 10px; cursor:pointer;
+    }
+    .section{margin:14px 0 18px}
+    .section h3{margin:0 0 8px; font-size:15px; color:#c8d7ff}
+    .block{
+      background:var(--panel); border:1px solid var(--border); border-radius:12px;
+      padding:12px; line-height:1.7; white-space:pre-wrap; font-size:13px;
+    }
+    .empty{
+      text-align:center; color:var(--muted); padding:40px 0;
+    }
+    code{
+      background: rgba(255,255,255,.08);
+      padding:2px 6px; border-radius:6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1 class="title" id="pageTitle">知识展示面板</h1>
+        <div class="subtitle">优雅浏览 / 关键词搜索 / 标签过滤 / 结构化详情</div>
+      </div>
+      <div class="stats">
+        <div class="chip" id="totalCount">总数：0</div>
+        <div class="chip" id="extraCount">专利：0</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:18px;">
+      <button id="viewCards" class="btn" style="flex:1">📚 Cards 知识卡片</button>
+      <button id="viewIdeas" class="btn" style="flex:1">🔬 Ideas 第一性原理</button>
+    </div>
+
+    <div class="toolbar">
+      <input id="searchInput" class="search" placeholder="搜索标题、机制、商业潜力、标签..." />
+      <button id="resetBtn" class="btn">重置筛选</button>
+    </div>
+
+    <div id="tagFilters" class="tags"></div>
+    <div id="dateFilters" class="tags" style="margin-top:10px"></div>
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" style="display:none;">没有匹配结果，换个关键词试试 👀</div>
+  </div>
+
+  <div id="overlay" class="overlay"></div>
+  <aside id="drawer" class="drawer"></aside>
+
+  <script>
+    const state = {
+      cards: [],
+      ideas: [],
+      currentView: "cards", // "cards" or "ideas"
+      keyword: "",
+      activeTags: new Set(),
+      activeDates: new Set()
+    };
+
+    const el = {
+      grid: document.getElementById("grid"),
+      empty: document.getElementById("empty"),
+      searchInput: document.getElementById("searchInput"),
+      resetBtn: document.getElementById("resetBtn"),
+      tagFilters: document.getElementById("tagFilters"),
+      dateFilters: document.getElementById("dateFilters"),
+      totalCount: document.getElementById("totalCount"),
+      extraCount: document.getElementById("extraCount"),
+      pageTitle: document.getElementById("pageTitle"),
+      drawer: document.getElementById("drawer"),
+      overlay: document.getElementById("overlay"),
+      viewCards: document.getElementById("viewCards"),
+      viewIdeas: document.getElementById("viewIdeas")
+    };
+
+    function safeText(v){ return (v ?? "").toString(); }
+
+    // Simple Markdown parser
+    function parseMarkdown(text) {
+      if (!text) return '';
+      let html = safeText(text);
+
+      // Code blocks (```code```)
+      html = html.replace(/```([^`]+)```/g, '<pre style="background:rgba(0,0,0,.3);padding:10px;border-radius:8px;overflow-x:auto;margin:8px 0"><code>$1</code></pre>');
+
+      // Inline code (`code`)
+      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+      // Bold (**text** or __text__)
+      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+
+      // Italic (*text* or _text_)
+      html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      html = html.replace(/_([^_]+)_/g, '<em>$1</em>');
+
+      // Line breaks
+      html = html.replace(/\n/g, '<br>');
+
+      return html;
+    }
+
+    function flattenSearchText(item){
+      if (state.currentView === "cards") {
+        return [
+          item.title,
+          item.mechanism,
+          item.commercial_potential,
+          (item.tags || []).join(" "),
+          item.literature_id,
+          item.id
+        ].join(" ").toLowerCase();
+      } else {
+        return [
+          item.title,
+          item.surface_description,
+          item.key_insight,
+          item.first_principles?.mathematical_essence,
+          item.first_principles?.physical_analogy,
+          item.abstract_pattern?.pattern_name,
+          (item.transfer_potential || []).map(t => t.domain).join(" "),
+          item.literature_id,
+          item.id
+        ].join(" ").toLowerCase();
+      }
+    }
+
+    function getAllTags(items){
+      const set = new Set();
+      if (state.currentView === "cards") {
+        items.forEach(c => (c.tags || []).forEach(t => set.add(t)));
+      } else {
+        // For ideas, extract domains from transfer_potential as "tags"
+        items.forEach(idea => {
+          (idea.transfer_potential || []).forEach(t => set.add(t.domain));
+        });
+      }
+      return [...set].sort((a,b)=>a.localeCompare(b, "zh-Hans-CN"));
+    }
+
+    function getAllDates(items){
+      const set = new Set();
+      items.forEach(item => {
+        const date = extractDateFromId(item.id);
+        if (date) set.add(date);
+      });
+      return [...set].sort().reverse(); // Most recent first
+    }
+
+    function extractDateFromId(id){
+      // Extract YYYYMMDD from IDs like "lit_20260513_12345_card_1" or "idea_20260513_12345"
+      const match = id.match(/(\d{8})/);
+      return match ? match[1] : null;
+    }
+
+    function formatDate(yyyymmdd){
+      if (!yyyymmdd || yyyymmdd.length !== 8) return yyyymmdd;
+      const y = yyyymmdd.slice(0, 4);
+      const m = yyyymmdd.slice(4, 6);
+      const d = yyyymmdd.slice(6, 8);
+      return `${y}-${m}-${d}`;
+    }
+
+    function renderTagFilters(items){
+      const tags = getAllTags(items);
+      el.tagFilters.innerHTML = "";
+      if (tags.length > 0) {
+        tags.forEach(tag => {
+          const btn = document.createElement("button");
+          btn.className = "tag-filter" + (state.activeTags.has(tag) ? " active" : "");
+          btn.textContent = tag;
+          btn.onclick = () => {
+            if (state.activeTags.has(tag)) state.activeTags.delete(tag);
+            else state.activeTags.add(tag);
+            renderTagFilters(getCurrentItems());
+            renderItems();
+          };
+          el.tagFilters.appendChild(btn);
+        });
+      }
+    }
+
+    function renderDateFilters(items){
+      const dates = getAllDates(items);
+      el.dateFilters.innerHTML = "";
+      if (dates.length > 0) {
+        const label = document.createElement("span");
+        label.style.cssText = "color:var(--muted);font-size:12px;padding:7px 11px;";
+        label.textContent = "📅 按日期筛选:";
+        el.dateFilters.appendChild(label);
+
+        dates.forEach(date => {
+          const btn = document.createElement("button");
+          btn.className = "date-filter" + (state.activeDates.has(date) ? " active" : "");
+          btn.textContent = formatDate(date);
+          btn.onclick = () => {
+            if (state.activeDates.has(date)) state.activeDates.delete(date);
+            else state.activeDates.add(date);
+            renderDateFilters(getCurrentItems());
+            renderItems();
+          };
+          el.dateFilters.appendChild(btn);
+        });
+      }
+    }
+
+    function matchItem(item){
+      const text = flattenSearchText(item);
+      const keywordOk = !state.keyword || text.includes(state.keyword.toLowerCase());
+
+      let tagOk;
+      if (state.currentView === "cards") {
+        tagOk = state.activeTags.size === 0 ||
+          [...state.activeTags].every(t => (item.tags || []).includes(t));
+      } else {
+        // For ideas, match against transfer_potential domains
+        const domains = (item.transfer_potential || []).map(t => t.domain);
+        tagOk = state.activeTags.size === 0 ||
+          [...state.activeTags].every(t => domains.includes(t));
+      }
+
+      // Date filter
+      const itemDate = extractDateFromId(item.id);
+      const dateOk = state.activeDates.size === 0 || state.activeDates.has(itemDate);
+
+      return keywordOk && tagOk && dateOk;
+    }
+
+    function getCurrentItems(){
+      return state.currentView === "cards" ? state.cards : state.ideas;
+    }
+
+    function cardItem(card){
+      const node = document.createElement("article");
+      node.className = "card" + (card.is_patent ? " patent" : "");
+      node.innerHTML = `
+        ${card.is_patent ? '<span class="badge">PATENT</span>' : ""}
+        <h2 class="card-title">${safeText(card.title)}</h2>
+        <div class="meta">ID: <code>${safeText(card.id)}</code> · Page: ${safeText(card.page)}</div>
+        <div class="snippet">${safeText(card.mechanism)}</div>
+        <div class="tag-list">
+          ${(card.tags || []).map(t => `<span class="tag">${t}</span>`).join("")}
+        </div>
+      `;
+      node.onclick = () => openDrawer(card);
+      return node;
+    }
+
+    function ideaItem(idea){
+      const node = document.createElement("article");
+      node.className = "card";
+      const domains = (idea.transfer_potential || []).map(t => t.domain);
+      node.innerHTML = `
+        <span class="badge" style="background:rgba(122,162,255,.2);border-color:rgba(122,162,255,.5);color:#c8d7ff">IDEA</span>
+        <h2 class="card-title">${safeText(idea.title)}</h2>
+        <div class="meta">ID: <code>${safeText(idea.id)}</code></div>
+        <div class="snippet">${safeText(idea.surface_description)}</div>
+        <div style="margin-top:10px;padding:8px;background:rgba(126,240,197,.08);border:1px solid rgba(126,240,197,.2);border-radius:8px;font-size:12px;line-height:1.6;color:#bffbe7">
+          💡 ${safeText(idea.key_insight)}
+        </div>
+        <div class="tag-list">
+          ${domains.map(d => `<span class="tag">${d}</span>`).join("")}
+        </div>
+      `;
+      node.onclick = () => openDrawer(idea);
+      return node;
+    }
+
+    function renderItems(){
+      const items = getCurrentItems();
+      const filtered = items.filter(matchItem);
+      el.grid.innerHTML = "";
+
+      if (state.currentView === "cards") {
+        filtered.forEach(c => el.grid.appendChild(cardItem(c)));
+      } else {
+        filtered.forEach(i => el.grid.appendChild(ideaItem(i)));
+      }
+
+      el.empty.style.display = filtered.length ? "none" : "block";
+    }
+
+    function section(title, content){
+      return `
+        <section class="section">
+          <h3>${title}</h3>
+          <div class="block">${content}</div>
+        </section>
+      `;
+    }
+
+    function renderPatentAnalysis(pa){
+      if (!pa) return "";
+
+      // Helper to format nested objects with proper line breaks and markdown
+      function formatValue(val) {
+        if (typeof val === 'string') {
+          return parseMarkdown(val);
+        }
+        if (typeof val === 'object' && val !== null) {
+          if (Array.isArray(val)) {
+            return val.map((item, i) => `<div style="margin-bottom:12px"><strong>${i + 1}.</strong> ${parseMarkdown(item)}</div>`).join('');
+          }
+          // For objects, format each key-value pair
+          return Object.entries(val)
+            .map(([k, v]) => `<div style="margin-bottom:16px"><strong style="color:#7ef0c5">${k}:</strong><br><div style="margin-left:12px;margin-top:6px">${formatValue(v)}</div></div>`)
+            .join('');
+        }
+        return safeText(val);
+      }
+
+      return `
+        ${section("技术目标 (Technical Goal)", formatValue(pa.technical_goal))}
+        ${pa.mathematical_abstraction ? section("数学抽象 (Mathematical Abstraction)", formatValue(pa.mathematical_abstraction)) : ""}
+        ${pa.cs_structure ? section("计算机科学结构 (CS Structure)", formatValue(pa.cs_structure)) : ""}
+        ${pa.domain_agnostic_version ? section("领域无关版本 (Domain-Agnostic Version)", formatValue(pa.domain_agnostic_version)) : ""}
+        ${pa.cross_domain_applications ? section("跨领域应用 (Cross-Domain Applications)", formatValue(pa.cross_domain_applications)) : ""}
+      `;
+    }
+
+    function renderIdeaAnalysis(idea){
+      const fp = idea.first_principles || {};
+      const ap = idea.abstract_pattern || {};
+      const tp = idea.transfer_potential || [];
+      const ev = idea.evidence || {};
+
+      return `
+        ${ev.location ? section("文献依据 (Evidence)", `
+          <strong style="color:#7ef0c5">原文位置:</strong> ${safeText(ev.location)}<br><br>
+          <strong style="color:#7ef0c5">原文描述:</strong> "${safeText(ev.original_text)}"<br><br>
+          <strong style="color:#7ef0c5">详细程度:</strong> ${safeText(ev.detail_level)} |
+          <strong style="color:#7ef0c5">置信度:</strong> ${safeText(ev.confidence)}
+        `) : ''}
+        ${section("表层描述 (Surface Description)", parseMarkdown(idea.surface_description))}
+        ${section("数学本质 (Mathematical Essence)", parseMarkdown(fp.mathematical_essence))}
+        ${section("物理类比 (Physical Analogy)", parseMarkdown(fp.physical_analogy))}
+        ${section("底层逻辑 (Core Logic)", parseMarkdown(fp.core_logic))}
+        ${section("抽象模式 (Abstract Pattern)", `
+          <strong style="color:#7ef0c5">模式名称:</strong> ${parseMarkdown(ap.pattern_name)}<br><br>
+          <strong style="color:#7ef0c5">模式公式:</strong><br>${parseMarkdown(ap.pattern_formula)}<br><br>
+          <strong style="color:#7ef0c5">适用条件:</strong> ${parseMarkdown(ap.applicable_conditions)}
+        `)}
+        ${section("跨领域迁移潜力 (Transfer Potential)", tp.map((t, i) => `
+          <div style="margin-bottom:16px;padding:10px;background:rgba(126,240,197,.06);border-left:3px solid var(--accent);border-radius:6px">
+            <strong style="color:#7ef0c5">${i + 1}. ${t.domain}</strong><br>
+            <div style="margin-top:8px;color:#dce6ff">${parseMarkdown(t.reasoning)}</div>
+            <div style="margin-top:6px;color:#9fb0d8;font-size:12px">预期效果: ${parseMarkdown(t.expected_effect)}</div>
+          </div>
+        `).join(''))}
+        ${section("核心洞察 (Key Insight)", `<div style="font-size:15px;color:#7ef0c5;font-style:italic">"${parseMarkdown(idea.key_insight)}"</div>`)}
+      `;
+    }
+
+    function openDrawer(item){
+      if (state.currentView === "cards") {
+        // Render card details
+        el.drawer.innerHTML = `
+          <button class="close" id="closeDrawerBtn">关闭</button>
+          <h2 style="margin-top:6px;">${safeText(item.title)}</h2>
+          <div class="meta">literature_id: <code>${safeText(item.literature_id)}</code></div>
+          ${section("机制（mechanism）", safeText(item.mechanism))}
+          ${section("商业潜力（commercial_potential）", safeText(item.commercial_potential))}
+          ${section("标签（tags）", safeText((item.tags || []).join(" / ")))}
+          ${section("元数据", safeText(JSON.stringify({
+            id: item.id,
+            page: item.page,
+            status: item.status,
+            created_at: item.created_at,
+            is_patent: !!item.is_patent
+          }, null, 2)))}
+          ${item.is_patent ? `<hr style="border-color:var(--border); opacity:.4">${renderPatentAnalysis(item.patent_analysis)}` : ""}
+        `;
+      } else {
+        // Render idea details
+        el.drawer.innerHTML = `
+          <button class="close" id="closeDrawerBtn">关闭</button>
+          <h2 style="margin-top:6px;">${safeText(item.title)}</h2>
+          <div class="meta">literature_id: <code>${safeText(item.literature_id)}</code> · ID: <code>${safeText(item.id)}</code></div>
+          ${renderIdeaAnalysis(item)}
+        `;
+      }
+
+      document.getElementById("closeDrawerBtn").onclick = closeDrawer;
+      el.drawer.classList.add("open");
+      el.overlay.classList.add("show");
+    }
+
+    function closeDrawer(){
+      el.drawer.classList.remove("open");
+      el.overlay.classList.remove("show");
+    }
+
+    function switchView(view){
+      state.currentView = view;
+      state.keyword = "";
+      state.activeTags.clear();
+      state.activeDates.clear();
+      el.searchInput.value = "";
+
+      // Update button states
+      el.viewCards.classList.toggle("active", view === "cards");
+      el.viewIdeas.classList.toggle("active", view === "ideas");
+
+      // Update stats and title
+      const items = getCurrentItems();
+      el.totalCount.textContent = `总数：${items.length}`;
+
+      if (view === "cards") {
+        el.pageTitle.textContent = "Cards 知识卡片";
+        el.extraCount.textContent = `专利：${state.cards.filter(c=>c.is_patent).length}`;
+      } else {
+        el.pageTitle.textContent = "Ideas 第一性原理";
+        el.extraCount.textContent = `文献：${new Set(state.ideas.map(i=>i.literature_id)).size}`;
+      }
+
+      renderTagFilters(items);
+      renderDateFilters(items);
+      renderItems();
+    }
+
+    async function init(){
+      try{
+        // Load cards
+        const cardsRes = await fetch("./data/cards/cards.json");
+        const cardsObj = await cardsRes.json();
+        state.cards = Object.values(cardsObj || {});
+
+        // Load ideas
+        try {
+          const ideasRes = await fetch("./data/ideas/ideas.json");
+          const ideasObj = await ideasRes.json();
+          state.ideas = Object.values(ideasObj || {});
+        } catch(e) {
+          console.warn("Ideas not loaded:", e);
+          state.ideas = [];
+        }
+
+        // Set up view switchers
+        el.viewCards.onclick = () => switchView("cards");
+        el.viewIdeas.onclick = () => switchView("ideas");
+
+        // Initialize with cards view
+        switchView("cards");
+
+        el.searchInput.addEventListener("input", (e)=>{
+          state.keyword = e.target.value.trim();
+          renderItems();
+        });
+
+        el.resetBtn.onclick = ()=>{
+          state.keyword = "";
+          state.activeTags.clear();
+          state.activeDates.clear();
+          el.searchInput.value = "";
+          renderTagFilters(getCurrentItems());
+          renderDateFilters(getCurrentItems());
+          renderItems();
+        };
+
+        el.overlay.onclick = closeDrawer;
+      }catch(err){
+        el.grid.innerHTML = `<div class="empty">加载失败：${String(err)}</div>`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

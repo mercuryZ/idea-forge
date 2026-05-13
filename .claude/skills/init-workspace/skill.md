@@ -20,6 +20,8 @@ When this skill is invoked:
    │   └── metadata.json   # Literature metadata
    ├── cards/
    │   └── cards.json      # Atomic innovation cards
+   ├── ideas/
+   │   └── ideas.json      # First-principles innovation extractions
    ├── concepts/
    │   └── concepts.json   # Generated product concepts
    └── users/
@@ -34,6 +36,11 @@ When this skill is invoked:
    ```
 
    **data/cards/cards.json**:
+   ```json
+   {}
+   ```
+
+   **data/ideas/ideas.json**:
    ```json
    {}
    ```
