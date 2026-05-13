@@ -1,0 +1,39 @@
+# PDF files (large files)
+data/literature/files/*.pdf
+
+# Keep JSON files for version control
+!data/**/*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Environment variables
+.env
+.env.local
+
+data/
+.claude/settings.local.json
+*.pdf
